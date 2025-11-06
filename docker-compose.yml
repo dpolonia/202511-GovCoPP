@@ -1,0 +1,117 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  database:
+    image: postgres:15-alpine
+    container_name: govcopp-db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-govcopp_dev}
+      POSTGRES_USER: ${DB_USER:-govcopp_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - govcopp-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-govcopp_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: govcopp-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - govcopp-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    command: redis-server --appendonly yes
+
+  # Optional: Message Queue (RabbitMQ)
+  # rabbitmq:
+  #   image: rabbitmq:3-management-alpine
+  #   container_name: govcopp-rabbitmq
+  #   environment:
+  #     RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-admin}
+  #     RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-changeme}
+  #   ports:
+  #     - "5672:5672"
+  #     - "15672:15672"
+  #   volumes:
+  #     - rabbitmq_data:/var/lib/rabbitmq
+  #   networks:
+  #     - govcopp-network
+
+  # Optional: Elasticsearch for logging
+  # elasticsearch:
+  #   image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+  #   container_name: govcopp-elasticsearch
+  #   environment:
+  #     - discovery.type=single-node
+  #     - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+  #     - xpack.security.enabled=false
+  #   ports:
+  #     - "9200:9200"
+  #   volumes:
+  #     - elasticsearch_data:/usr/share/elasticsearch/data
+  #   networks:
+  #     - govcopp-network
+
+  # Optional: Adminer for database management
+  adminer:
+    image: adminer:latest
+    container_name: govcopp-adminer
+    ports:
+      - "8081:8080"
+    networks:
+      - govcopp-network
+    depends_on:
+      - database
+
+  # Application (uncomment and configure based on your stack)
+  # app:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: govcopp-app
+  #   environment:
+  #     - NODE_ENV=${NODE_ENV:-development}
+  #     - DATABASE_URL=${DATABASE_URL}
+  #     - REDIS_URL=${REDIS_URL}
+  #   ports:
+  #     - "${APP_PORT:-3000}:3000"
+  #   volumes:
+  #     - ./src:/app/src
+  #     - ./node_modules:/app/node_modules
+  #   networks:
+  #     - govcopp-network
+  #   depends_on:
+  #     - database
+  #     - redis
+  #   command: npm run dev
+
+networks:
+  govcopp-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  # rabbitmq_data:
+  #   driver: local
+  # elasticsearch_data:
+  #   driver: local

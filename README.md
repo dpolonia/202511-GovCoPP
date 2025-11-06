@@ -4,6 +4,37 @@
 
 GovCoPP is a government co-processing platform designed for efficient and secure processing of government services and data.
 
+## 🎯 GOVCOPP Researcher Scraper
+
+This repository now includes a comprehensive **GOVCOPP Researcher Scraper** that:
+- 📊 Scrapes researcher data from https://govcopp.ua.pt/index.php/members (up to 2 levels deep)
+- 🔍 Extracts academic identifiers: Ciencia ID, ORCID, Scopus, Google Scholar, ResearchGate, Email
+- 📚 Retrieves publication data from Scopus API
+- 💾 Stores everything in a PostgreSQL database
+- 🤖 AI-enhanced parsing capabilities (optional: OpenAI/Anthropic)
+
+### Quick Start for Scraper
+
+```bash
+# Install dependencies
+pip install -r requirements.txt
+
+# Start database
+docker-compose up -d database
+
+# Configure (add your Scopus API key)
+cp .env.example .env
+# Edit .env: SCOPUS_API_KEY=your_key_here
+
+# Run complete workflow
+python main.py --full
+
+# View statistics
+python main.py --stats
+```
+
+📖 **Full Documentation**: [QUICK_START.md](QUICK_START.md) | [docs/GOVCOPP_SCRAPER.md](docs/GOVCOPP_SCRAPER.md)
+
 ## Project Structure
 
 ```
